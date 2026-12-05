@@ -8,8 +8,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tests.conftest import write
-
 from pvh.audit import audit
 from pvh.report import Severity
 
@@ -99,13 +97,13 @@ class TestPostRules:
             }
         )
 
-    def test_duplicate_slug(self, make_project):
+    def test_duplicate_slug(self, make_project, write_file):
         root = self._proj(make_project, "---\ntitle: A\npubDate: 2026-01-01\n---\nbody")
-        write(
+        write_file(
             root / "src/content/blog/a.md",
             "---\ntitle: A\nslug: dup\npubDate: 2026-01-01\n---\nbody",
         )
-        write(
+        write_file(
             root / "src/content/blog/b.md",
             "---\ntitle: B\nslug: dup\npubDate: 2026-01-02\n---\nbody",
         )

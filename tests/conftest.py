@@ -53,6 +53,12 @@ def write(path: Path, text: str) -> Path:
 
 
 @pytest.fixture
+def write_file():
+    """Fixture form of :func:`write`, so test modules need no cross-import."""
+    return write
+
+
+@pytest.fixture
 def make_project(tmp_path: Path):
     """Factory for minimal ad-hoc projects.
 

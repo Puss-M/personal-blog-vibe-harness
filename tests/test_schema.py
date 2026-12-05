@@ -12,9 +12,10 @@ from pathlib import Path
 
 import pytest
 from jsonschema import Draft202012Validator
-from tests.conftest import REPO_ROOT
 
 from pvh.audit import audit
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 SCHEMA_PATH = REPO_ROOT / "schemas" / "report-1.json"
 

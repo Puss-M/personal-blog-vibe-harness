@@ -10,10 +10,11 @@ import json
 from pathlib import Path
 
 import pytest
-from tests.conftest import REPO_ROOT
 
 from pvh import REPORT_SCHEMA_VERSION, __version__
 from pvh.cli import EXIT_FINDINGS, EXIT_INTERNAL, EXIT_OK, EXIT_USAGE, main
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_version_flag(capsys):

@@ -1,8 +1,7 @@
 name: validate
 
-# Runs with no API keys and no network for the core checks: it validates the
-# skill package against the spec, runs the auditor's test suite, and proves the
-# auditor behaves correctly on the checked-in fixtures.
+# No API keys. The core checks run offline; only the npm build (opt-in job) needs
+# the network.
 on:
   push:
     branches: [main]
@@ -44,52 +43,64 @@ jobs:
         with:
           enable-cache: true
           python-version: ${{ matrix.python }}
-      - name: Install
-        run: uv pip install --system -e ".[dev]"
+      # Install into a project venv; `--system` is rejected on externally-managed
+      # Python distributions (Ubuntu images are).
+      - name: Create venv and install
+        run: |
+          uv venv --python ${{ matrix.python }}
+          uv pip install -e ".[dev]"
       - name: Lint
-        run: ruff check --output-format=github .
+        run: uv run ruff check --output-format=github .
       - name: Format check
-        run: ruff format --check .
+        run: uv run ruff format --check .
       - name: Type check
-        run: mypy
+        run: uv run mypy
       - name: Test
-        run: pytest --cov=pvh --cov-report=term-missing --cov-report=xml
-      - name: Upload coverage
-        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: coverage
-          path: coverage.xml
-          if-no-files-found: ignore
+        run: uv run pytest --cov=pvh --cov-report=term-missing
+      - name: Eval runner self-test
+        run: uv run python -I evals/run.py --self-test
 
-  fixtures:
+  conformance:
     name: auditor conformance
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      - name: Install
-        run: uv pip install --system -e .
-      # The eval runner proves it still distinguishes clean from broken.
-      - name: Eval runner self-test
-        run: python -I evals/run.py --self-test
+        with:
+          python-version: "3.12"
+      - name: Create venv and install
+        run: |
+          uv venv --python 3.12
+          uv pip install -e ".[dev]"
       - name: Clean fixture must pass
-        run: pvh fixtures/astro-good --fail-on error
+        run: uv run pvh fixtures/astro-good --fail-on error
       - name: Broken Astro fixture must fail
         run: |
-          if pvh fixtures/broken-astro --fail-on error; then
+          if uv run pvh fixtures/broken-astro --fail-on error; then
             echo "::error::broken-astro unexpectedly passed"
             exit 1
           fi
       - name: Broken Hugo fixture must report the typo'd key
-        run: pvh fixtures/broken-hugo --json | grep -q 'post.unknown-key'
-      - name: JSON output must validate against the schema
-        run: |
-          uv pip install --system jsonschema
-          pvh fixtures/broken-astro --json > /tmp/report.json || true
-          python - <<'EOF'
-          import json, jsonschema
-          schema = json.load(open("schemas/report-1.json"))
-          jsonschema.validate(json.load(open("/tmp/report.json")), schema)
-          print("report validates")
-          EOF
+        run: uv run pvh fixtures/broken-hugo --json | grep -q 'post.unknown-key'
+      - name: Report must validate against the published schema
+        run: uv run python -I evals/check_report_schema.py fixtures/broken-astro
+
+  build:
+    name: reference site build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: fixtures/astro-good/package-lock.json
+      - name: Install
+        working-directory: fixtures/astro-good
+        run: npm ci
+      - name: Build
+        working-directory: fixtures/astro-good
+        run: npm run build
+      - name: Verify build output
+        working-directory: fixtures/astro-good
+        run: node scripts/verify-build.mjs
