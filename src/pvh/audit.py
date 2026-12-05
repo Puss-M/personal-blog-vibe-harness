@@ -370,21 +370,33 @@ _KNOWN_KEYS: dict[str, set[str]] = {
 
 
 def check_images(ctx: Context, report: Report) -> None:
-    """Every local image referenced from a post must exist."""
+    """Every local image referenced from a post must exist.
+
+    The check is deliberately independent of whether a media directory exists:
+    a post that references ``/media/x.jpg`` and ships no media directory has the
+    same bug as one whose file was deleted, and the earlier "no media dir, skip"
+    shortcut hid exactly that case.
+    """
     media_dirs = [
         d
         for d in ("public/media", "public/images", "static/media", "src/assets", "assets")
         if ctx.paths.has(*d.split("/"))
     ]
-    if not media_dirs:
-        return
 
     root = ctx.root
     for path in safe_iter_files(root):
         if path.suffix not in {".md", ".mdx"}:
             continue
         text = read_text(path)
-        for match in _iter_local_images(text):
+        refs = _iter_local_images(text)
+        # Frontmatter image fields are just as easy to break as Markdown images,
+        # and a missing cover image usually 404s only on the deployed site.
+        fm = parse_frontmatter(text)
+        for key in ("heroImage", "cover", "image", "ogImage"):
+            value = fm.data.get(key)
+            if isinstance(value, str) and value.startswith("/"):
+                refs.append(value)
+        for match in refs:
             target = match.lstrip("/")
             # Try each media root, then the public root.
             candidates = [root / d / target.split("/media/", 1)[-1] for d in media_dirs]

@@ -238,3 +238,32 @@ class TestToolchainPins:
             }
         )
         assert "astro.typescript-v7" not in rules(audit(root))
+
+
+class TestImageReferences:
+    def _proj(self, make_project, frontmatter: str, body: str = "x"):
+        return make_project(
+            {
+                "package.json": '{"scripts":{"build":"b","dev":"d"}}',
+                "astro.config.mjs": "export default {site:'https://x.dev'}",
+                "src/content.config.ts": "const x = 1",
+                "src/content/blog/a.md": f"---\n{frontmatter}---\n{body}\n",
+                ".gitignore": "node_modules/\ndist/\n",
+            }
+        )
+
+    def test_missing_hero_image_is_reported(self, make_project):
+        root = self._proj(make_project, "title: A\npubDate: 2026-01-01\nheroImage: /media/nope.png\n")
+        assert "post.missing-image" in rules(audit(root))
+
+    def test_existing_hero_image_is_clean(self, make_project):
+        root = self._proj(make_project, "title: A\npubDate: 2026-01-01\nheroImage: /media/ok.png\n")
+        write_file = root / "public/media/ok.png"
+        write_file.parent.mkdir(parents=True)
+        write_file.write_bytes(b"\x89PNG")
+        assert "post.missing-image" not in rules(audit(root))
+
+    def test_missing_image_reported_without_media_dir(self, make_project):
+        """No media dir at all must still report a dangling reference."""
+        root = self._proj(make_project, "title: A\npubDate: 2026-01-01\n", "![x](/media/gone.png)")
+        assert "post.missing-image" in rules(audit(root))
