@@ -1,5 +1,10 @@
 # Personal Blog Vibe Harness
 
+[![validate](https://github.com/Puss-M/personal-blog-vibe-harness/actions/workflows/validate.yml/badge.svg)](https://github.com/Puss-M/personal-blog-vibe-harness/actions/workflows/validate.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+
 An agent skill that builds personal blogs from a vague request — and a `pvh`
 auditor that verifies the result instead of asserting it.
 
@@ -43,6 +48,17 @@ Everything below was run on this repo. Commands are reproducible.
 The eval runner's self-test is not decoration: it asserts that the evaluator
 scores the broken fixture as failing. A harness that scores crashes as passes is
 worse than no harness, and that failure mode is common enough to deserve a test.
+
+One demonstration that the gate is load-bearing rather than decorative:
+dependabot proposed bumping `typescript` to `7.0.2`, and CI rejected the PR with
+
+```text
+- **ERROR** `astro.typescript-v7` `package.json`: typescript@~7.0.2 breaks
+  `astro check` (supports 5.x and 6.x only).
+```
+
+That rule exists because the failure was reproduced first (see
+[`references/build-traps.md`](references/build-traps.md) §1), not inferred.
 
 ## Install
 
