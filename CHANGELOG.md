@@ -4,12 +4,11 @@ All notable changes to this project. Format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-## [0.2.0] - 2026-12-06
+## [Unreleased] — 0.2.0 (not yet tagged)
 
 A verification layer, and the first honest measurement of whether any of this
-works.
+works. Tagged 0.2.0 once a non-coder trial has run; until then this is the
+unreleased state of main.
 
 ### Added
 
@@ -20,7 +19,7 @@ works.
   design-token hygiene.
 - Stable JSON report with a published schema (`schemas/report-1.json`) and a four
   value exit-code contract (0/1/2/3), so a crashed rule can never read as clean.
-- Test suite: 93 tests, 91% branch coverage, `mypy --strict` clean. Includes
+- Test suite: 96 tests, 91% branch coverage, `mypy --strict` clean. Includes
   property-based fuzzing of the frontmatter parser and a Windows junction test.
 - Eval harness: six cases, positive/negative trigger query sets, and a mechanical
   runner whose self-test asserts it scores a broken project as failing.

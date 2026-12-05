@@ -34,7 +34,7 @@ Everything below was run on this repo. Commands are reproducible.
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | **93 passed** | `pytest -q` |
+| Test suite | **96 passed** | `pytest -q` |
 | Branch coverage | **91%** | `pytest --cov=pvh` |
 | Type check (strict) | **0 issues** | `mypy` |
 | Lint | **clean** | `ruff check .` |
@@ -152,7 +152,7 @@ personal-blog-vibe-harness/
 │   └── maintenance-playbooks.md
 ├── assets/                  # templates copied into a user's project
 ├── src/pvh/                 # the auditor
-├── tests/                   # 93 tests
+├── tests/                   # 96 tests
 ├── fixtures/                # 3 golden projects (1 clean, 2 broken)
 ├── evals/                   # eval cases + mechanical runner
 ├── scripts/check_skill.py   # spec validator (stdlib only)
