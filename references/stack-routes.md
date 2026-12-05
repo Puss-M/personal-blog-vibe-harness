@@ -1,78 +1,88 @@
 # Stack Routes
 
-## Recommended Routes
+## Contents
+- [Decision table](#decision-table)
+- [Route A: Astro + Markdown + Pages CMS](#route-a-astro--markdown--pages-cms)
+- [Route B: Hugo](#route-b-hugo)
+- [Route C: Existing blog + Pages CMS](#route-c-existing-blog--pages-cms)
+- [Route D: TinaCMS or Keystatic](#route-d-tinacms-or-keystatic)
+- [Maintenance status](#maintenance-status)
+- [Selection heuristic](#selection-heuristic)
 
-### Route A: Astro + Markdown + Pages CMS
+## Decision table
 
-Use for simple personal blogs, essays, notes, learning logs, newsletters, and lightweight portfolios.
+| Need | Route | Why |
+|---|---|---|
+| Personal essays, notes, fast iteration | **A: Astro** | Typed content, built-in images, zero JS by default |
+| Academic CV + publications + talks | **B: Hugo** (or HugoBlox) | Content types for profile-heavy sites |
+| Already have a Markdown blog | **C: keep + CMS** | Lower migration risk; keeps URLs |
+| Team, structured editorial workflow | **D: Tina/Keystatic** | Schema-driven editing, at a setup cost |
 
-Strengths:
+## Route A: Astro + Markdown + Pages CMS
 
-- Markdown or MDX content is easy for Codex to generate and edit.
-- Astro content collections provide structure for blog posts.
-- Static output deploys cleanly to GitHub Pages, Cloudflare Pages, Netlify, or Vercel.
-- Pages CMS can edit repository files without adding a database.
+The default. Verified layout: `references/astro-reference-project.md`.
 
-Risks:
+**Strengths.** Typed frontmatter via zod; `astro:assets` image optimization built
+in; static HTML output with ~0 KB JS; one-line view transitions; Markdown/MDX is
+easy for an agent to generate and edit; deploys cleanly to Pages, Cloudflare,
+Netlify, Vercel.
 
-- The user still needs a GitHub connection for browser editing.
-- CMS config paths must match the Astro content paths exactly.
-- Some visual changes require code edits.
+**Risks.** The user needs a GitHub account for browser editing; `.pages.yml`
+paths must match content paths exactly; some visual changes need code.
 
-### Route B: HugoBlox + Markdown
+**Pin.** `typescript` at `~6.0.3`. `astro` at `^7.4.14`. See
+`references/build-traps.md` §1 for why the TypeScript pin is not optional.
 
-Use for academic, research, engineering, consulting, resume, project, talk, publication, or lab-style sites.
+## Route B: Hugo
 
-Strengths:
+Single binary, sub-second builds, works without a Node toolchain. The right
+answer when the machine cannot hold Node or build minutes matter.
 
-- Strong default content types for profile-heavy sites.
-- Markdown-first structure works well with AI agents.
-- Existing blocks reduce custom UI work.
+**HugoBlox.** Keep only for the academic-CV case, and pin Hugo explicitly. As of
+late 2026 the theme requires Hugo Modules + Go, and chains pnpm + Pagefind on
+deploy — four toolchains for a personal blog. For a generic blog it is the wrong
+value ratio. Hugo itself is 0.x, so breaking changes are routine.
 
-Risks:
+## Route C: Existing blog + Pages CMS
 
-- Hugo concepts, modules, and frontmatter can confuse beginners.
-- Visual customization can become theme-specific.
-- CMS integration should be kept narrow at first.
+Lowest migration risk. Keep existing URLs and design; add `.pages.yml` for
+browser editing. Normalize frontmatter against the schema, and back up the
+originals (`_originals/`) before rewriting anything.
 
-### Route C: Existing Blog + Pages CMS
+**Risks.** Inconsistent old paths; frontmatter that predates the schema
+(`date` vs `pubDate`, `#tag` prefixes, string dates).
 
-Use when the user already has a static blog and mainly needs no-code editing.
+## Route D: TinaCMS or Keystatic
 
-Strengths:
+Use only when the project already uses them, or the user needs a structured
+editorial model and accepts the setup. Both add dependency surface and concepts a
+non-coder must own. Keystatic is still 0.x after years of releases.
 
-- Lower migration risk than rebuilding.
-- Keeps existing URLs and design when they already work.
+## Maintenance status
 
-Risks:
+Checked late 2026. Treat this as perishable and re-verify before relying on it.
 
-- Old content paths may be inconsistent.
-- Existing frontmatter may need normalization.
+| Tool | Status | Verdict |
+|---|---|---|
+| Astro | Active, 7.x | **Primary** |
+| Pages CMS | Active, 3.x, GitHub App auth | **Primary CMS** |
+| Sveltia CMS | Active, Decap-compatible | Fallback CMS |
+| Decap CMS | Active but needs an OAuth proxy | Only if already on Netlify |
+| TinaCMS | Active, 2-user free tier | Drop for a solo blog |
+| Keystatic | 0.x | Drop |
+| Static CMS | No release since 2024 | **Dead — do not recommend** |
+| Hugo | Active, 0.x | Keep as no-Node option |
+| Jekyll | ~2 years without a release | Drop |
+| Next.js + MDX | Active | Drop for a blog (JS weight) |
+| Astro Starlight | 0.x, docs-shaped | Wrong tool for a blog |
+| Docusaurus | Active, docs-shaped | Wrong tool for a blog |
 
-### Route D: TinaCMS or Keystatic
+## Selection heuristic
 
-Use only when the project already uses React/Next/Astro integration patterns or the user needs richer editorial structure.
+Pick the simplest route that supports the next six months of publishing. If two
+routes are close, choose fewer accounts, fewer build steps, and fewer concepts the
+user must remember.
 
-Strengths:
-
-- Strong schema-driven editing.
-- Better fit for teams or structured content.
-
-Risks:
-
-- More setup and dependency surface.
-- More concepts for a non-coder to own.
-
-## Avoid in MVP
-
-- Building a custom CMS.
-- Building a new static site generator.
-- Building an AI coding platform.
-- Adding a database for a personal blog unless the site needs dynamic user data.
-- Adding auth beyond what the CMS or hosting platform already requires.
-
-## Selection Heuristic
-
-Pick the simplest route that supports the user's next six months of publishing.
-
-If two routes are close, choose the one with fewer accounts, fewer build steps, and fewer concepts the user must remember.
+**Avoid in any MVP:** a custom CMS, a custom static-site generator, an AI coding
+platform, a database for a personal blog, or auth beyond what the host already
+requires.

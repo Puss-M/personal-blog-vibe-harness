@@ -1,13 +1,27 @@
+# Python
 __pycache__/
 *.py[cod]
+.venv/
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
 
+# Node
+node_modules/
+dist/
+.astro/
+*.log
+
+# Environment
 .env
 .env.*
 !.env.example
 
-node_modules/
-dist/
-.astro/
-
+# OS / editor
 .DS_Store
 Thumbs.db
+dist_pkg/

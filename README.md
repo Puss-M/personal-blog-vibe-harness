@@ -1,133 +1,181 @@
 # Personal Blog Vibe Harness
 
-A Codex skill for helping non-coders create, launch, and maintain a personal blog by composing existing static-site, CMS, and deployment tools instead of rebuilding them from scratch.
+An agent skill that builds personal blogs from a vague request — and a `pvh`
+auditor that verifies the result instead of asserting it.
 
-Current status: `v0.1.0-alpha`
+**Status: `v0.2.0`.** The reference project builds and passes every check below on
+Astro 7.4.14 / Node 24 / Python 3.12. It has not yet been tested against a new
+user with no technical background end to end; that trial is the top item on the
+roadmap, and this README will say so until it happens.
 
-This version is suitable for self-use and small internal trials. It has not yet been validated through a full end-to-end blog launch.
+## What this is
 
-## What It Does
+Two halves that check each other.
 
-This skill guides Codex through a practical blog-building workflow:
+1. **A skill** (`SKILL.md` + `references/`) that guides an agent through building
+   a maintainable static blog by composing existing tools — Astro, Pages CMS,
+   GitHub Pages — rather than writing a new framework.
+2. **A deterministic auditor** (`pvh`) that reads a produced project and reports
+   structural problems with stable rule ids, a JSON schema, and CI-gates exit
+   codes.
 
-- clarify the user's blog goal with only a few blocking questions;
-- discover the user's preferred visual style through an iterative dialogue;
-- choose a conservative stack such as Astro, HugoBlox, Pages CMS, GitHub Pages, or Cloudflare Pages;
-- create or repair a maintainable Markdown-based blog project;
-- configure a browser-editable content workflow when needed;
-- validate the generated project structure;
-- hand off simple publishing and maintenance instructions for non-coders.
+The point of the second half is that the first half's claims are checkable. A
+skill that says "the blog works" is worth nothing; a skill whose output passes a
+named set of checks is worth something.
 
-The goal is not to create another blog framework or CMS. The goal is to make existing tools easier to combine safely.
+## Evidence
 
-## Best-Fit Use Cases
+Everything below was run on this repo. Commands are reproducible.
 
-Use this skill when someone asks to:
+| Check | Result | Command |
+|---|---|---|
+| Test suite | **93 passed** | `pytest -q` |
+| Branch coverage | **91%** | `pytest --cov=pvh` |
+| Type check (strict) | **0 issues** | `mypy` |
+| Lint | **clean** | `ruff check .` |
+| Skill spec | **valid** | `python -I scripts/check_skill.py .` |
+| Reference site build | **passes** | `npm run build` in `fixtures/astro-good` |
+| Post-build assertions | **7/7 links resolve, no draft leak** | `node scripts/verify-build.mjs` |
+| Auditor on clean fixture | **0 errors, exit 0** | `pvh fixtures/astro-good` |
+| Auditor on broken fixture | **4 errors, exit 1** | `pvh fixtures/broken-astro` |
+| Eval runner self-test | **distinguishes clean from broken** | `python -I evals/run.py --self-test` |
 
-- vibe-code a personal blog with Codex;
-- create a personal essay, notes, portfolio, research, or technical blog;
-- gradually discover a blog style through questions and direction options;
-- migrate existing writing into a static blog;
-- make an existing Markdown blog editable by a non-coder;
-- add Pages CMS or deployment guidance to a blog project;
-- repair a generated blog project so it is easier to maintain.
-
-## Default Architecture
-
-The skill prefers this route unless the project context suggests otherwise:
-
-1. Astro for simple personal blogs, essays, notes, and lightweight portfolios.
-2. HugoBlox for research, academic, resume, project, and profile-heavy sites.
-3. Pages CMS for browser-based editing of repository-backed Markdown/YAML content.
-4. GitHub Pages or Cloudflare Pages for static deployment.
-
-## Repository Structure
-
-```text
-personal-blog-vibe-harness/
-├── SKILL.md
-├── agents/
-│   └── openai.yaml
-├── assets/
-│   ├── content-brief-template.md
-│   ├── first-post-template.md
-│   ├── github-pages-astro.yml
-│   └── pages-cms-astro-blog.yml
-├── references/
-│   ├── cms-deployment.md
-│   ├── intake-and-brief.md
-│   ├── maintenance-playbooks.md
-│   └── stack-routes.md
-└── scripts/
-    └── audit_blog_project.py
-```
+The eval runner's self-test is not decoration: it asserts that the evaluator
+scores the broken fixture as failing. A harness that scores crashes as passes is
+worse than no harness, and that failure mode is common enough to deserve a test.
 
 ## Install
 
-Clone or copy this folder into your Codex skills directory.
-
-Windows example:
-
-```powershell
-git clone https://github.com/Puss-M/personal-blog-vibe-harness.git "$env:USERPROFILE\.codex\skills\personal-blog-vibe-harness"
-```
-
-macOS/Linux example:
+Run the auditor without installing it:
 
 ```bash
-git clone https://github.com/Puss-M/personal-blog-vibe-harness.git ~/.codex/skills/personal-blog-vibe-harness
+uvx --from git+https://github.com/Puss-M/personal-blog-vibe-harness pvh --version
 ```
 
-Then start a new Codex session so the skill metadata can be discovered.
+Or from a checkout:
 
-## Example Prompt
+```bash
+pip install -e .
+pvh path/to/blog
+```
+
+Use the skill by copying this folder into your agent's skills directory:
+
+```bash
+git clone https://github.com/Puss-M/personal-blog-vibe-harness.git \
+  ~/.claude/skills/personal-blog-vibe-harness
+```
+
+Then start a new session so the skill metadata is discovered.
+
+## Quickstart
+
+```bash
+$ pvh fixtures/broken-astro
+# Blog project audit
+
+Root: `fixtures/broken-astro`
+Detected stack: astro, pages-cms
+
+4 error(s), 5 warning(s), 1 info, 0 ok
+
+- **ERROR** `astro.build-script` `package.json`: astro project has no `build` script …
+  - fix: Add `"scripts": {"build": "...", ...}` …
+- **ERROR** `post.frontmatter` `src/content/blog/bad.md`: frontmatter contains an
+  impossible date: month must be in 1..12 …
+  - fix: Use a real calendar date (e.g. 2026-03-01), or quote the value.
+```
+
+## CLI
 
 ```text
-Use $personal-blog-vibe-harness to ask me questions, discover my preferred blog style, and help me create a personal blog I can maintain without coding.
+pvh [PROJECT_ROOT] [--json] [--fail-on error|warn|never]
+                   [--only PREFIX] [--ignore PREFIX] [--version]
 ```
 
-## Audit Script
+| Exit | Meaning |
+|---|---|
+| 0 | no finding at or above `--fail-on` |
+| 1 | findings at or above `--fail-on` |
+| 2 | usage error |
+| 3 | the audit itself failed (rule crash, unreadable tree) |
 
-The bundled audit script checks whether a generated blog project has the expected structure for a non-coder-friendly handoff.
+Exit 3 exists so that a crashed rule can never be mistaken for a clean project.
+`--json` emits one object matching [`schemas/report-1.json`](schemas/report-1.json).
 
-```bash
-python scripts/audit_blog_project.py /path/to/blog-project
-```
+### What it checks
 
-It detects common signals such as:
+Rules are grouped by area; each has a stable id. The full list is in
+[`src/pvh/audit.py`](src/pvh/audit.py).
 
-- Astro, Hugo, Next, Pages CMS, and GitHub Actions;
-- missing build scripts;
-- missing content folders;
-- missing CMS sections;
-- missing media folders;
-- missing `.gitignore`.
+| Area | Examples |
+|---|---|
+| `package.*`, `astro.*` | build/dev scripts, content config location, `site`/`base`, **TypeScript 7 breaks `astro check`** |
+| `post.*` | impossible dates, duplicate slugs, unknown keys, missing images, draft leaks |
+| `cms.*` | `.pages.yml` schema validity, path existence, field drift from the content schema |
+| `deploy.*` | actions pinned to commit SHAs, empty workflow dir |
+| `design.*`, `hygiene.*` | design tokens exist, no scattered hex literals, `.gitignore`, committed secrets |
 
-The script is intentionally structural. It does not replace a real static-site build.
+### What it deliberately does not do
 
-## Validation
+It does not build the site, fetch URLs, or run `npm`. Those belong in a real
+build. `pvh` is the fast, offline, CI-safe half. See
+[ADR-0003](docs/adr/0003-structural-audit-scope.md).
 
-The skill has been validated with Codex's skill validator:
-
-```bash
-python path/to/quick_validate.py path/to/personal-blog-vibe-harness
-```
-
-Expected result:
+## Repository layout
 
 ```text
-Skill is valid!
+personal-blog-vibe-harness/
+├── SKILL.md                 # the skill (132 lines, ~1.5k tokens)
+├── references/              # read on demand
+│   ├── astro-reference-project.md
+│   ├── build-traps.md       # ten reproduced failure modes
+│   ├── cms-deployment.md
+│   ├── stack-routes.md
+│   ├── visual-style-discovery.md
+│   └── maintenance-playbooks.md
+├── assets/                  # templates copied into a user's project
+├── src/pvh/                 # the auditor
+├── tests/                   # 93 tests
+├── fixtures/                # 3 golden projects (1 clean, 2 broken)
+├── evals/                   # eval cases + mechanical runner
+├── scripts/check_skill.py   # spec validator (stdlib only)
+├── schemas/report-1.json    # the JSON contract
+└── docs/adr/                # four decisions, including rejected options
 ```
 
-## Roadmap
+## Development
 
-- Run an end-to-end Astro blog launch trial.
-- Run an end-to-end HugoBlox profile/blog launch trial.
-- Forward-test the visual style discovery loop with users who have vague style preferences.
-- Add a minimal example output project.
-- Add release tags after real-world trial feedback.
-- Tighten Pages CMS templates against generated project variants.
+```bash
+uv venv && uv pip install -e ".[dev]"
+ruff check . && ruff format --check .
+mypy
+pytest -q
+python -I scripts/check_skill.py .
+python -I evals/run.py --self-test
+```
 
-## Notes
+CI runs all of the above on three operating systems and three Python versions.
+The Windows job is load-bearing: a self-referential **junction** looks like a
+directory and is not a symlink, so a naive file walker loops forever — a bug that
+cannot reproduce on Linux. [`tests/test_fs.py`](tests/test_fs.py) guards it.
 
-This is a harness, not a hosted product. Account actions such as GitHub login, Pages CMS connection, Cloudflare setup, and DNS changes still require the user to complete official UI flows.
+## Status and limits
+
+- **Proven:** the reference project builds; the auditor is tested, typed, and
+  runs on three OSes; every check in the table above passes.
+- **Not proven:** that a non-coder, given only the skill, produces a site that
+  passes. That requires a real trial, which has not happened.
+- **Perishable:** the stack table in `references/stack-routes.md` reflects late
+  2026 and will rot. Re-verify versions before trusting them.
+- **Out of scope:** apps with auth or a database, e-commerce, docs sites with
+  versioned API references.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+Decisions and rejected options are recorded in [docs/adr/](docs/adr/).
+
+## License
+
+MIT — see [LICENSE](LICENSE).

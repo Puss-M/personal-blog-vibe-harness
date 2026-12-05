@@ -1,0 +1,5 @@
+{
+  "name": "broken-astro",
+  "type": "module",
+  "dependencies": { "astro": "^7.4.14" }
+}

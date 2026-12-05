@@ -1,5 +1,14 @@
 # Visual Style Discovery
 
+## Contents
+- [Core rule](#core-rule)
+- [Conversation pattern](#conversation-pattern)
+- [Useful first question](#useful-first-question)
+- [Direction cards](#direction-cards)
+- [Style brief format](#style-brief-format)
+- [Translation rules](#translation-rules)
+- [Implementation guardrails](#implementation-guardrails)
+
 Use this reference when the user is creating a new blog, migrating into a new design, or asking for a visual redesign.
 
 ## Core Rule

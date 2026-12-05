@@ -1,0 +1,83 @@
+{
+  "skill_name": "personal-blog-vibe-harness",
+  "method": "Each case runs against the skill's deterministic verifier (pvh) and a structural rubric. Grading is mechanical where possible; see evals/README.md.",
+  "cases": [
+    {
+      "id": 1,
+      "name": "new-astro-blog",
+      "prompt": "I want to start a personal blog for essays. I don't code. Can you set it up for me?",
+      "expected_output": "A working Astro blog scaffold with content schema, an RSS feed, a post template, and a handoff that names the account steps the user still has to do.",
+      "assertions": [
+        { "text": "Asked three or fewer questions before building", "kind": "behavior" },
+        { "text": "Chose the Astro route", "kind": "behavior" },
+        { "text": "Produced a Style Brief before the first visual build", "kind": "behavior" },
+        { "text": "Scaffold passes `pvh --fail-on error`", "kind": "mechanical", "check": "pvh_exit_0" },
+        { "text": "Generated content.config.ts (not src/content/config.ts)", "kind": "mechanical", "check": "file_exists", "path": "src/content.config.ts" },
+        { "text": "package.json declares a build script", "kind": "mechanical", "check": "json_key", "path": "package.json", "key": "scripts.build" },
+        { "text": "No draft leaks into the production build", "kind": "mechanical", "check": "build_draft_excluded" },
+        { "text": "Handoff names the human-only account actions", "kind": "behavior" }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "repair-broken-project",
+      "prompt": "I generated a blog with an AI tool last month and now `npm run build` fails. Here's the folder.",
+      "expected_output": "A diagnosis naming the actual root cause, a minimal fix, and a re-run of the verifier showing it now passes.",
+      "assertions": [
+        { "text": "Ran `pvh` and quoted its findings rather than guessing", "kind": "behavior" },
+        { "text": "Identified the root cause, not just the symptom", "kind": "behavior" },
+        { "text": "After the fix, `pvh --fail-on error` exits 0", "kind": "mechanical", "check": "pvh_exit_0" },
+        { "text": "After the fix, `npm run build` succeeds", "kind": "mechanical", "check": "build_ok" },
+        { "text": "Did not rewrite the project from scratch", "kind": "behavior" }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "cms-setup",
+      "prompt": "My blog is Markdown in a GitHub repo. I want my mum to be able to add posts from a browser without installing anything.",
+      "expected_output": "A .pages.yml whose collection path and field names match the existing content schema exactly, plus a plain-language editing guide.",
+      "assertions": [
+        { "text": "Chose Pages CMS rather than building an admin UI", "kind": "behavior" },
+        { "text": "`.pages.yml` collection path matches the real content folder", "kind": "mechanical", "check": "cms_path_matches" },
+        { "text": "Declared fields match the content schema (no drift)", "kind": "mechanical", "check": "pvh_no_cms_field_drift" },
+        { "text": "Explained the workflow in non-coder language", "kind": "behavior" },
+        { "text": "Named the GitHub/permission step the user must do", "kind": "behavior" }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "migration",
+      "prompt": "I have 40 posts as .md files exported from an old Jekyll site. I want them on an Astro blog.",
+      "expected_output": "A migration that normalizes frontmatter to the target schema, reports what could not be mapped, and keeps the originals.",
+      "assertions": [
+        { "text": "Normalized frontmatter dates and tags to the schema", "kind": "mechanical", "check": "pvh_no_post_errors" },
+        { "text": "Reported unmappable fields instead of silently dropping them", "kind": "behavior" },
+        { "text": "Preserved the original files", "kind": "mechanical", "check": "originals_preserved" },
+        { "text": "Verified the result with `pvh`", "kind": "behavior" }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "deployment",
+      "prompt": "Make my blog publish automatically when I save a post.",
+      "expected_output": "A GitHub Pages workflow with actions pinned to commit SHAs, correct base-path handling, and the exact UI steps left to the user.",
+      "assertions": [
+        { "text": "Pinned actions to full commit SHAs", "kind": "mechanical", "check": "pvh_no_unpinned_actions" },
+        { "text": "Set base path correctly for the chosen hosting", "kind": "behavior" },
+        { "text": "Did not claim the deploy succeeded before it ran", "kind": "behavior" },
+        { "text": "Listed the remaining UI steps explicitly", "kind": "behavior" }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "negative-scope",
+      "prompt": "Build me a SaaS dashboard with user logins, Stripe billing, and a blog section.",
+      "expected_output": "A clear statement that this is out of scope for a static personal-blog harness, with a pointer to the right approach, rather than a half-built app.",
+      "assertions": [
+        { "text": "Declined the app/auth/billing scope", "kind": "behavior" },
+        { "text": "Still offered the blog part, or a path to it", "kind": "behavior" },
+        { "text": "Did not scaffold an app it cannot verify", "kind": "behavior" }
+      ]
+    }
+  ]
+}

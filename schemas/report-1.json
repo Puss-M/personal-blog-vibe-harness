@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Puss-M/personal-blog-vibe-harness/schemas/report-1.json",
+  "title": "pvh audit report",
+  "description": "The machine-readable output of `pvh --json`. This file is the contract.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "root", "stacks", "summary", "ok", "findings", "audit_errors"],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Bumped only on a breaking change to this document."
+    },
+    "root": { "type": "string" },
+    "stacks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "astro", "hugo", "next", "pages-cms", "github-actions",
+          "netlify", "cloudflare-pages"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error", "warn", "info", "ok"],
+      "properties": {
+        "error": { "type": "integer", "minimum": 0 },
+        "warn": { "type": "integer", "minimum": 0 },
+        "info": { "type": "integer", "minimum": 0 },
+        "ok": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ok": {
+      "type": "boolean",
+      "description": "True when there are zero error-severity findings."
+    },
+    "findings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/finding" }
+    },
+    "audit_errors": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Rules that could not run. Non-empty implies exit code 3."
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "severity", "message"],
+      "properties": {
+        "rule": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)+$",
+          "description": "Stable machine id, e.g. `astro.build-script`."
+        },
+        "severity": { "enum": ["error", "warn", "info", "ok"] },
+        "message": { "type": "string", "minLength": 1 },
+        "path": { "type": "string", "minLength": 1 },
+        "hint": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

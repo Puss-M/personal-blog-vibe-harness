@@ -1,0 +1,95 @@
+name: validate
+
+# Runs with no API keys and no network for the core checks: it validates the
+# skill package against the spec, runs the auditor's test suite, and proves the
+# auditor behaves correctly on the checked-in fixtures.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  skill-spec:
+    name: skill spec
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Stdlib-only validator: no install step, no network, ~1s.
+      - name: Validate SKILL.md against the spec
+        run: python -I scripts/check_skill.py .
+
+  test:
+    name: py${{ matrix.python }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: uv pip install --system -e ".[dev]"
+      - name: Lint
+        run: ruff check --output-format=github .
+      - name: Format check
+        run: ruff format --check .
+      - name: Type check
+        run: mypy
+      - name: Test
+        run: pytest --cov=pvh --cov-report=term-missing --cov-report=xml
+      - name: Upload coverage
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage
+          path: coverage.xml
+          if-no-files-found: ignore
+
+  fixtures:
+    name: auditor conformance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install
+        run: uv pip install --system -e .
+      # The eval runner proves it still distinguishes clean from broken.
+      - name: Eval runner self-test
+        run: python -I evals/run.py --self-test
+      - name: Clean fixture must pass
+        run: pvh fixtures/astro-good --fail-on error
+      - name: Broken Astro fixture must fail
+        run: |
+          if pvh fixtures/broken-astro --fail-on error; then
+            echo "::error::broken-astro unexpectedly passed"
+            exit 1
+          fi
+      - name: Broken Hugo fixture must report the typo'd key
+        run: pvh fixtures/broken-hugo --json | grep -q 'post.unknown-key'
+      - name: JSON output must validate against the schema
+        run: |
+          uv pip install --system jsonschema
+          pvh fixtures/broken-astro --json > /tmp/report.json || true
+          python - <<'EOF'
+          import json, jsonschema
+          schema = json.load(open("schemas/report-1.json"))
+          jsonschema.validate(json.load(open("/tmp/report.json")), schema)
+          print("report validates")
+          EOF

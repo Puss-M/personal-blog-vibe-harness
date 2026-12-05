@@ -1,0 +1,11 @@
+media:
+  input: public/media
+  output: /media
+
+content:
+  - name: posts
+    type: collection
+    path: src/content/posts
+    fields:
+      - name: title
+        type: string

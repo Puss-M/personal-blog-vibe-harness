@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostList from '../components/PostList.astro';
+import { getCollection } from 'astro:content';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+---
+
+<BaseLayout
+  title="Field Notes"
+  description="Essays and notes on building small things."
+>
+  <h1>Field Notes</h1>
+  <p class="muted">Essays and notes on building small things.</p>
+  <PostList posts={posts} />
+</BaseLayout>

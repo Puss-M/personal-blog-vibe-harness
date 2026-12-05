@@ -1,0 +1,77 @@
+# Pages CMS configuration — browser-based editing for non-coders.
+# Field names MUST match src/content.config.ts and the post frontmatter.
+# `pvh validate` cross-checks these three places; do not edit one without the others.
+media:
+  input: public/media
+  output: /media
+
+content:
+  - name: posts
+    label: Posts
+    type: collection
+    path: src/content/blog
+    filename: "{fields.title}.md"
+    view:
+      fields: [pubDate, draft]
+      primary: title
+      sort: [pubDate, draft]
+      default:
+        sort: pubDate
+        order: desc
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: description
+        label: Summary
+        type: text
+      - name: pubDate
+        label: Publish date
+        type: date
+        required: true
+      - name: updatedDate
+        label: Updated date
+        type: date
+      - name: heroImage
+        label: Cover image
+        type: image
+      - name: tags
+        label: Tags
+        type: string
+        list: true
+      - name: draft
+        label: Draft (hidden from site)
+        type: boolean
+      - name: lang
+        label: Language
+        type: select
+        options:
+          values:
+            - { label: English, value: en }
+            - { label: 中文, value: zh }
+      - name: body
+        label: Body
+        type: rich-text
+
+  - name: site
+    label: Site settings
+    type: file
+    path: src/content/site/site.yml
+    fields:
+      - name: title
+        label: Site title
+        type: string
+        required: true
+      - name: description
+        label: Site description
+        type: text
+      - name: author
+        label: Author name
+        type: string
+      - name: url
+        label: Site URL
+        type: string
+      - name: email
+        label: Contact email
+        type: string

@@ -1,4 +1,9 @@
 interface:
   display_name: "Personal Blog Vibe Harness"
-  short_description: "No-code personal blog workflow"
-  default_prompt: "Use $personal-blog-vibe-harness to ask me questions, discover my preferred blog style, and help me create a personal blog I can maintain without coding."
+  short_description: "Build and verify a non-coder's personal blog"
+  default_prompt: "Use $personal-blog-vibe-harness to ask me a few questions, discover the style I want, and build a personal blog I can maintain without coding."
+
+policy:
+  # Safe to auto-invoke: the skill writes files, never runs destructive
+  # commands, and never handles credentials.
+  allow_implicit_invocation: true

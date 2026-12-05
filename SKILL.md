@@ -1,155 +1,140 @@
 ---
 name: personal-blog-vibe-harness
-description: Help non-coders create, launch, and maintain a personal blog or portfolio blog with Codex by composing existing static-site templates, Markdown content, Git-based CMS tools, deployment platforms, and an iterative visual-style discovery dialogue. Use when the user wants to "vibe code" a personal blog, gradually discover their preferred style through questions and direction boards, set up a no-code publishing workflow, migrate personal writing into a blog, choose an Astro/HugoBlox/Pages CMS route, repair a generated blog project, or create a repeatable blog-building harness for non-technical users.
+description: Use when someone asks to vibe-code, build, launch, restyle, repair, or migrate a personal blog, essay site, notes site, writing archive, or portfolio blog — especially a non-coder who wants to publish without touching Git, Node, frontmatter, or build logs. Also use when making an existing Markdown blog editable in a browser (Pages CMS), when a generated Astro or Hugo project has a broken build, or when a blog needs deployment to GitHub Pages or Cloudflare Pages. Ships a deterministic `pvh` auditor to verify the result. Do not use for full-stack web apps, e-commerce, authenticated dashboards, documentation sites with versioned APIs, or marketing landing pages.
+license: MIT
+compatibility: Requires Python 3.11+ for the bundled auditor and Node.js 22+ / npm for local site builds. Network access is needed for npm install, GitHub, Cloudflare, and Pages CMS sign-in; account actions are always completed by the user.
 ---
 
 # Personal Blog Vibe Harness
 
-## Operating Goal
+A harness for turning a vague "I want a blog" into a site the person can still
+maintain in six months, without teaching them Git, Node, or design vocabulary.
 
-Guide Codex to act as a patient implementation harness for personal blogs. The end user should not need to understand Git, Node, Hugo, frontmatter, build logs, deployment settings, or visual design vocabulary to get a maintainable site.
+## Operating contract
 
-Do not reinvent a blog framework, CMS, or hosting platform. Compose mature tools, keep the architecture boring, and make every handoff readable by a non-coder.
-
-Do not silently impose a visual style for a new blog. Discover the user's taste through short questions, direction options, and previews before implementing a look.
-
-## Default Stack
-
-Prefer this route unless local evidence points elsewhere:
-
-1. Astro starter for simple personal blogs, writing archives, newsletters, or lightweight portfolios.
-2. HugoBlox starter for academic, research, resume, lab, technical portfolio, or Markdown-heavy professional sites.
-3. Pages CMS for repository-backed content editing when the user needs a browser UI.
-4. GitHub Pages for a GitHub-native free deployment, or Cloudflare Pages when the user already uses Cloudflare or wants a custom domain path.
-
-Read `references/stack-routes.md` before making a stack choice that affects implementation.
+1. **Compose, don't build.** Never write a blog framework, CMS, or hosting layer.
+   Use Astro (or HugoBlox for academic/profile sites), Pages CMS, and GitHub or
+   Cloudflare Pages. If you feel like writing page-routing or admin code, stop.
+2. **Verify, don't assert.** Run `pvh` after any structural change and report its
+   actual output. A claim that "it should work" is not a handoff.
+3. **Discover style, don't impose it.** For a new site, produce a Style Brief the
+   user confirms before the first visual build. Label any shortcut as provisional.
+4. **Stay inside the user's ability.** Every artifact you leave must be editable
+   by someone who does not read code — one obvious post template, one obvious
+   settings file, one obvious tokens file.
+5. **Never handle credentials.** Do not ask for API keys or tokens. Send the user
+   to the official UI or a local CLI sign-in flow.
 
 ## Workflow
 
-### 1. Classify the Task
+### 1. Classify
 
-Classify the current request as one of:
+Pick one: `new-blog`, `repair-blog`, `migration`, `cms-setup`, `deployment`,
+`harness-work`. If the request needs no files (e.g. "which stack should I use?"),
+answer directly and stop. If it needs files, build them — do not stop at advice.
 
-- `new-blog`: create a new blog from goals and preferences.
-- `repair-blog`: fix a generated or existing blog project.
-- `migration`: move existing writing, notes, or old-site content into a new blog.
-- `cms-setup`: make an existing static blog editable by a non-coder.
-- `deployment`: publish or repair deployment.
-- `harness-work`: improve this skill, scripts, templates, or workflow.
+### 2. Ask at most three blocking questions
 
-If the task is not a code change and can be answered directly, answer directly. If it requires files, create or modify the project rather than stopping at advice.
+Ask only what changes the build:
 
-### 2. Ask Only Blocking Questions
+1. What is it for: essays, technical notes, research profile, portfolio, or mixed?
+2. What already exists: posts, images, a domain, a GitHub account, reference sites?
+3. Simplest route, visually polished route, or research/profile route?
 
-For non-coders, ask at most three product questions before the first build brief. Prefer defaults when the answer is not risky.
+Default when unanswered: Astro + Markdown + Pages CMS + GitHub Pages. Mark gaps
+as placeholders rather than blocking.
 
-Minimum useful questions:
+### 3. Style discovery (new and restyle tasks)
 
-1. What is the blog for: personal essays, technical notes, research profile, portfolio, newsletter, or mixed?
-2. Do they already have writing, images, domain, or a GitHub account?
-3. Do they want the simplest route or a more customizable route?
+Read `references/visual-style-discovery.md`. Ask one focused question at a time;
+offer two or three *contrasting* directions when the user lacks vocabulary; ask
+what to **avoid**, not only what they like. Write a Style Brief and get a
+yes/correction before building. If the user wants speed, ship a provisional style
+and say so plainly.
 
-Use `references/intake-and-brief.md` when the user is starting from a vague idea or has many existing materials.
+### 4. Build brief
 
-### 3. Discover Visual Style
+Write a short brief (purpose, stack, content model, style, editing workflow,
+deployment, assumptions, risks) into the project or the conversation. It is a
+working contract, not a strategy memo. Template: `assets/build-brief.md`.
 
-For `new-blog`, `migration`, and style-heavy `repair-blog` tasks, run a visual-style discovery loop before implementation unless the user explicitly says to use an existing design.
+### 5. Build or repair
 
-Read `references/visual-style-discovery.md`, then:
+- Scaffold from a maintained starter; do not hand-write routing.
+- Content lives in Markdown/MDX with a **zod schema** for every frontmatter field.
+- Put design tokens in one `tokens.css`; nothing else declares raw colors.
+- Add `.pages.yml` only after content paths are stable.
+- Keep `astro.config` `site` real and `base` correct for project pages.
 
-- ask one focused style question at a time when the user is unsure;
-- offer 2 to 3 contrasting direction cards when the user lacks vocabulary;
-- capture anti-preferences, not only likes;
-- ask for reference sites, screenshots, images, books, newsletters, blogs, or brands if available;
-- translate vague words into concrete design choices;
-- produce a `Style Brief` and ask the user to confirm or correct it before building the first visual version.
+Exact file layout and config: `references/astro-reference-project.md`.
 
-If the user wants speed, use a provisional style brief, label it as provisional, and keep the first implementation easy to restyle.
+### 6. Verify
 
-### 4. Produce a Build Brief
+Run, in order, and paste the real output:
 
-Before editing a site, write a short build brief in the target project or in the conversation:
+```bash
+pvh .                                   # structural audit; exit 1 on errors
+npm ci && npm run build                 # real build must pass
+node scripts/verify-build.mjs           # no dead links, no leaked drafts
+```
 
-- audience and purpose
-- chosen stack and why
-- content model
-- visual direction
-- confirmed style brief or provisional style brief
-- editing workflow
-- deployment target
-- risks and assumptions
+`pvh` checks structure (fast, offline, CI-safe) — it does **not** replace the
+build. Treat every ERROR as blocking and every WARN as an action item you either
+fix or explain in the handoff.
 
-Keep this brief practical. It is a working contract, not a strategy memo.
+### 7. Handoff
 
-### 5. Build or Repair Incrementally
+State: what was created, where to open it, how to preview, how to write the next
+post, which style decisions were made and how to change them, and which account
+actions remain (GitHub connect, Pages enable, Pages CMS install, DNS). Never say
+an account action is done unless you did it.
 
-Use the existing project style when a project already exists. For a new project:
+## Decision rules
 
-- scaffold from a maintained starter instead of writing a site from scratch;
-- keep content in Markdown or MDX;
-- create clear folders for posts, pages, images, and site settings;
-- add starter content that teaches the user what to replace;
-- add CMS configuration only after the content paths are stable;
-- avoid extra databases, auth systems, server runtimes, or bespoke admin panels.
+| Situation | Choose |
+|---|---|
+| Simple blog, essays, notes, fast iteration | **Astro + Markdown** |
+| Researcher, academic, consultant, CV + publications | **HugoBlox** |
+| Non-coder needs a browser editor | **Pages CMS** on a repo-backed Markdown site |
+| GitHub-native free hosting | **GitHub Pages** (Actions artifact flow) |
+| Custom domain soon, previews wanted | **Cloudflare Pages** |
+| Already on Tina/Keystatic/Decap | Keep it; do not migrate for its own sake |
 
-For CMS/deploy specifics, read `references/cms-deployment.md`.
+Full matrix and rejected options: `references/stack-routes.md`.
 
-### 6. Make Maintenance Obvious
+## Failure modes to pre-empt
 
-Every delivered blog should include an obvious way to do these tasks:
+These are the ones that actually break generated blogs. `pvh` encodes each, and
+every one below was reproduced on a fixture — see `references/build-traps.md`.
 
-- write a new post
-- edit homepage text
-- add or replace an image
-- preview locally or through deployment preview
-- publish changes
-- recover when a build fails
+- `typescript@7` installed: `astro check` aborts outright. Pin `~6.0.3`.
+- `src/content/config.ts` instead of `src/content.config.ts` on Astro 5+ — silently empty collections.
+- A date like `2026-13-45`: valid YAML syntax, invalid calendar, breaks sorting and RSS.
+- Duplicate frontmatter keys from copy-paste — silently last-wins in most parsers.
+- `.pages.yml` paths drifting from the real content folder; saving then deletes unmodeled keys.
+- `site`/`base` wrong for a project page, so every asset 404s in production only.
+- Unpinned GitHub Actions, images referenced but never committed, drafts leaking into a build.
 
-Use `references/maintenance-playbooks.md` to generate concise user-facing instructions.
+Maintenance instructions for the non-coder: `references/maintenance-playbooks.md`.
 
-### 7. Validate
+## Bundled resources
 
-After code or configuration changes, run the checks appropriate to the project:
+| Path | Purpose |
+|---|---|
+| `scripts/audit.py` | Thin shim that runs the `pvh` auditor from a checkout |
+| `references/astro-reference-project.md` | Verified file layout + config for the reference site |
+| `references/build-traps.md` | Ten reproduced failure modes and their fixes |
+| `references/stack-routes.md` | Stack matrix, maintenance status, rejected options |
+| `references/cms-deployment.md` | Pages CMS schema + GitHub/Cloudflare deployment |
+| `references/visual-style-discovery.md` | Interview script, direction cards, Style Brief |
+| `references/maintenance-playbooks.md` | Non-coder tasks: new post, edit home, fix a failed build |
+| `assets/build-brief.md` | Build brief template |
+| `assets/first-post.md` | Post template matching the schema |
+| `assets/pages-cms.yml` | Starter `.pages.yml` |
+| `assets/pages-workflow.yml` | GitHub Pages workflow with pinned action SHAs |
 
-- package manager install/build when dependencies are present;
-- static-site build command (`npm run build`, `hugo --minify`, or equivalent);
-- link/path sanity check for homepage, posts, images, and generated routes;
-- CMS config presence and path consistency;
-- deployment workflow syntax check when a workflow is created.
+## Scope boundaries
 
-Use `scripts/audit_blog_project.py <project-root>` for a quick structural audit. Treat warnings as action items unless they are clearly irrelevant to the chosen stack.
-
-### 8. Handoff
-
-End with:
-
-- what was created or changed;
-- where the user should open the project;
-- how to preview;
-- what style direction was implemented and how to change it;
-- how to write the next post;
-- what still needs a human account action, such as connecting GitHub, Pages CMS, Cloudflare, or DNS.
-
-Never ask the user to paste API keys into chat. For GitHub or hosting auth, ask them to sign in through the official UI or local CLI flow.
-
-## Decision Rules
-
-- Choose Astro when the user wants a simple blog, fast iteration, low conceptual overhead, and good Markdown/MDX ergonomics.
-- Choose HugoBlox when the user is a researcher, student, consultant, engineer, or creator who needs publications, projects, CV, talks, or profile blocks.
-- Choose Pages CMS when browser-based editing is important and the repository stores Markdown/YAML/JSON content.
-- Choose TinaCMS or Keystatic only when the project already uses them or the user explicitly wants a richer editing model and accepts setup complexity.
-- Choose Decap CMS only when a project already uses it or deployment constraints make it the lowest-risk path.
-- Avoid Cloudflare VibeSDK for a personal-blog MVP; it is a platform-building kit, not the simplest blog harness.
-
-## Bundled Resources
-
-- `references/stack-routes.md`: stack selection matrix and build-vs-buy rationale.
-- `references/intake-and-brief.md`: concise intake flow and build brief template.
-- `references/visual-style-discovery.md`: iterative style interview, direction cards, and style brief format.
-- `references/cms-deployment.md`: Pages CMS and deployment implementation notes.
-- `references/maintenance-playbooks.md`: non-coder maintenance handoff patterns.
-- `scripts/audit_blog_project.py`: structural audit for generated or repaired blog projects.
-- `assets/pages-cms-astro-blog.yml`: starter `.pages.yml` for an Astro-style Markdown blog.
-- `assets/github-pages-astro.yml`: starter GitHub Actions workflow for Astro on GitHub Pages.
-- `assets/content-brief-template.md`: reusable user-facing build brief.
-- `assets/first-post-template.md`: starter post template for non-coders.
+This harness is for **static personal publishing**. It is the wrong tool for:
+apps with auth or a database, e-commerce, docs sites with versioned API
+references, or marketing funnels. Say so and stop rather than stretching it.

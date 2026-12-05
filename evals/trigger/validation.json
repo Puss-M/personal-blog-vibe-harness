@@ -1,0 +1,19 @@
+{
+  "skill": "personal-blog-vibe-harness",
+  "note": "Held-out validation queries. Near-misses outnumber obviously-irrelevant ones: they share vocabulary with the skill but need a different capability.",
+  "split": "validation",
+  "queries": [
+    { "text": "build me a next.js app with stripe subscriptions and a login page", "label": "negative" },
+    { "text": "write a blog post about our new product launch for the marketing team", "label": "negative" },
+    { "text": "set up a docs site with versioned api references for our sdk", "label": "negative" },
+    { "text": "my wordpress plugin is throwing a fatal error on activation", "label": "negative" },
+    { "text": "help me write a cover letter for a frontend engineering role", "label": "negative" },
+    { "text": "make a landing page for my startup with a waitlist signup form", "label": "negative" },
+    { "text": "can you fix this react component, the state isn't updating", "label": "negative" },
+    { "text": "i need a blog. actually i need a full cms with roles and a database", "label": "negative" },
+    { "text": "deploy my django app to aws with a postgres database", "label": "negative" },
+    { "text": "review this blog post draft for grammar and tone", "label": "negative" },
+    { "text": "add google analytics and a cookie consent banner to my website", "label": "negative" },
+    { "text": "convert this pdf into a blog post format for medium", "label": "negative" }
+  ]
+}

@@ -1,0 +1,71 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pvh"
+version = "0.2.0"
+description = "Deterministic structural auditor and conformance checker for personal blog projects."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Cinya Ma" }]
+keywords = ["blog", "astro", "hugo", "audit", "static-site", "cli"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Documentation",
+  "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = ["PyYAML>=6.0.1,<7"]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3",
+  "pytest-cov>=6",
+  "hypothesis>=6.120",
+  "jsonschema>=4.23",
+  "ruff>=0.9",
+  "mypy>=1.14",
+  "types-PyYAML>=6.0.12",
+]
+
+[project.scripts]
+pvh = "pvh.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Puss-M/personal-blog-vibe-harness"
+Issues = "https://github.com/Puss-M/personal-blog-vibe-harness/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pvh"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "C4", "RUF"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+files = ["src/pvh"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["error"]

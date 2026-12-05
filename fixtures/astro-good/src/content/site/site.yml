@@ -1,0 +1,13 @@
+title: "Field Notes"
+description: "Essays and notes on building small things."
+author: "Your Name"
+url: "https://example.com"
+email: "you@example.com"
+nav:
+  - label: "Writing"
+    href: "/blog/"
+  - label: "About"
+    href: "/about/"
+social:
+  - label: "GitHub"
+    href: "https://github.com/yourname"

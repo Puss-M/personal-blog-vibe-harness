@@ -1,0 +1,19 @@
+{
+  "skill": "personal-blog-vibe-harness",
+  "note": "Should-trigger queries. Realistic phrasing, personal context, typos, and near-synonyms — the way non-coders actually type. 3 runs each; pass if trigger_rate > 0.5.",
+  "split": "train",
+  "queries": [
+    { "text": "i want to start a blog but i dont know how to code, can you set it up for me?", "label": "positive" },
+    { "text": "help me build a personal website where I can post my essays. i'm not technical at all", "label": "positive" },
+    { "text": "vibe code me a blog please. minimal, for writing notes", "label": "positive" },
+    { "text": "I have ~30 markdown files from an old jekyll blog, I want them on a new static site", "label": "positive" },
+    { "text": "my astro blog build is failing with a content collection error, can you fix it", "label": "positive" },
+    { "text": "set up pages cms on my github repo so my partner can write posts in the browser", "label": "positive" },
+    { "text": "make my blog publish automatically when I push to main, using github pages", "label": "positive" },
+    { "text": "could you help me pick a design for my writing site and then actually build it?", "label": "positive" },
+    { "text": "I want a simple portfolio site with a few project pages and a blog", "label": "positive" },
+    { "text": "migrate my substack posts into a static blog i host myself", "label": "positive" },
+    { "text": "my blog shows the wrong date on posts and the rss feed is broken", "label": "positive" },
+    { "text": "create a place for my notes, like a personal knowledge blog, deploy it free", "label": "positive" }
+  ]
+}
