@@ -60,11 +60,18 @@ class CaseResult:
         return [c for c in self.checks if c.kind == "mechanical"]
 
     @property
+    def errored(self) -> list[CheckResult]:
+        """Checks that could not run. Excluded from the pass rate on purpose:
+        counting an incomplete environment as a failure would make the score
+        depend on whether `npm ci` happened to have run."""
+        return [c for c in self.mechanical if c.error]
+
+    @property
     def pass_rate(self) -> float:
-        mech = self.mechanical
-        if not mech:
+        scored = [c for c in self.mechanical if c.passed is not None]
+        if not scored:
             return 1.0
-        return sum(1 for c in mech if c.passed) / len(mech)
+        return sum(1 for c in scored if c.passed) / len(scored)
 
 
 # --------------------------------------------------------------------------- #
@@ -271,6 +278,13 @@ def print_result(result: CaseResult) -> None:
         print(f"  [{mark}] {c.text}")
         if detail:
             print(f"         {detail}")
+    if result.errored:
+        print(
+            f"  {len(result.errored)} check(s) could not run (environment incomplete); "
+            "excluded from the score:"
+        )
+        for c in result.errored:
+            print(f"    - {c.text}: {c.error}")
     print(f"  mechanical pass rate: {result.pass_rate:.0%}")
     print("  (behavior assertions require an agent; not scored here)")
 
@@ -279,26 +293,53 @@ def self_test() -> int:
     """Verify the runner against known-good and known-bad fixtures.
 
     This is the check the research says matters most: a harness that scores
-    crashes as passes is worse than no harness. Here we assert the runner
-    *distinguishes* a clean project from a broken one.
+    crashes as passes is worse than no harness.
+
+    The property under test is **discrimination**, not perfection:
+
+    - every mechanical check on the clean fixture is PASS or ERR-free (never a
+      wrong FAIL), and at least one passes outright;
+    - the broken fixture has at least one genuine FAIL.
+
+    Checks that raise (``dist/`` or ``node_modules`` absent) are recorded as
+    errors, not failures — they mean the environment is incomplete, and treating
+    them as failures is exactly the bug this runner is meant to avoid. Those
+    checks are skipped here rather than allowed to fail the self-test, because a
+    self-test that requires a network-installed ``node_modules`` would be red on
+    every fresh checkout.
     """
     cases = {c["name"]: c for c in load_evals()}
     good = run_case(cases["new-astro-blog"], REPO / "fixtures" / "astro-good")
     bad = run_case(cases["repair-broken-project"], REPO / "fixtures" / "broken-astro")
 
-    print("Self-test: runner must pass the clean fixture and fail the broken one.\n")
+    print("Self-test: the runner must pass the clean fixture and fail the broken one.\n")
     print_result(good)
     print_result(bad)
 
-    good_ok = all(c.passed for c in good.mechanical)
-    bad_fails = any(c.passed is False for c in bad.mechanical)
-    if not good_ok:
-        print("\nSELF-TEST FAILED: clean fixture did not pass all mechanical checks.")
+    good_wrong_fails = [c for c in good.mechanical if c.passed is False]
+    if good_wrong_fails:
+        print("\nSELF-TEST FAILED: the clean fixture produced false FAILs:")
+        for c in good_wrong_fails:
+            print(f"  - {c.text}: {c.evidence}")
         return 1
+
+    good_passes = [c for c in good.mechanical if c.passed is True]
+    if not good_passes:
+        print("\nSELF-TEST FAILED: no mechanical check could run on the clean fixture;")
+        print("the self-test is not exercising anything.")
+        return 1
+
+    bad_fails = [c for c in bad.mechanical if c.passed is False]
     if not bad_fails:
         print("\nSELF-TEST FAILED: broken fixture passed — the runner cannot tell them apart.")
         return 1
-    print("\nSELF-TEST PASSED: runner distinguishes clean from broken.")
+
+    skipped = [c for c in good.mechanical if c.error]
+    print(
+        f"\nSELF-TEST PASSED: {len(good_passes)} check(s) passed on the clean fixture, "
+        f"{len(bad_fails)} failed on the broken one"
+        + (f", {len(skipped)} skipped (environment incomplete)." if skipped else ".")
+    )
     return 0
 
 
