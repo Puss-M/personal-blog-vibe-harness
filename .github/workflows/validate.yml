@@ -59,6 +59,8 @@ jobs:
         run: uv run pytest --cov=pvh --cov-report=term-missing
       - name: Eval runner self-test
         run: uv run python -I evals/run.py --self-test
+      - name: Trigger dataset structure
+        run: uv run python -I evals/run.py --check-triggers
 
   conformance:
     name: auditor conformance

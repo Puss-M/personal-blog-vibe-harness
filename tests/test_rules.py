@@ -239,6 +239,52 @@ class TestToolchainPins:
         )
         assert "astro.typescript-v7" not in rules(audit(root))
 
+    def test_old_astro_without_typescript_still_warns(self, make_project):
+        """The old-major check must not be gated behind a typescript pin.
+
+        Regression: an Astro 3 project with no ``typescript`` dependency was
+        silently skipped, because the whole rule returned early when
+        typescript was absent.
+        """
+        root = make_project(
+            {
+                "package.json": '{"scripts":{"build":"b","dev":"d"},"dependencies":{"astro":"^3.0.0"}}',
+                "astro.config.mjs": "export default {site:'https://x.dev'}",
+            }
+        )
+        findings = by_rule(audit(root), "astro.old-major")
+        assert findings, "astro@3 must be flagged even with no typescript dependency"
+        assert findings[0].severity == Severity.WARN
+
+    def test_floating_astro_spec_is_not_flagged(self, make_project):
+        """``astro: latest`` has no knowable major; do not guess it as 0."""
+        root = make_project(
+            {
+                "package.json": '{"scripts":{"build":"b","dev":"d"},"dependencies":{"astro":"latest"}}',
+                "astro.config.mjs": "export default {site:'https://x.dev'}",
+            }
+        )
+        assert "astro.old-major" not in rules(audit(root))
+
+    def test_floating_typescript_spec_is_not_flagged(self, make_project):
+        root = make_project(
+            {
+                "package.json": '{"scripts":{"build":"b","dev":"d"},"devDependencies":{"typescript":"*"}}',
+                "astro.config.mjs": "export default {site:'https://x.dev'}",
+            }
+        )
+        assert "astro.typescript-v7" not in rules(audit(root))
+
+    def test_astro_range_with_one_major_warns(self, make_project):
+        """``>=4 <5`` is major 4: the lower bound decides."""
+        root = make_project(
+            {
+                "package.json": '{"scripts":{"build":"b","dev":"d"},"dependencies":{"astro":">=4.0.0"}}',
+                "astro.config.mjs": "export default {site:'https://x.dev'}",
+            }
+        )
+        assert by_rule(audit(root), "astro.old-major")
+
 
 class TestImageReferences:
     def _proj(self, make_project, frontmatter: str, body: str = "x"):

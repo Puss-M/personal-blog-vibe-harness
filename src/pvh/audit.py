@@ -582,10 +582,10 @@ def check_toolchain_pins(ctx: Context, report: Report) -> None:
     """
     if ctx.primary != "astro":
         return
+
     ts = ctx.deps.get("typescript")
-    if ts is None:
-        return
-    if _major(ts) >= 7:
+    ts_major = _major(ts) if ts is not None else None
+    if ts_major is not None and ts_major >= 7:
         report.add(
             Finding(
                 rule="astro.typescript-v7",
@@ -595,26 +595,43 @@ def check_toolchain_pins(ctx: Context, report: Report) -> None:
                 hint="Pin typescript to ~6.0.3 until Astro adds TypeScript 7 support.",
             )
         )
-    # Astro's CLI refuses these too, on the same grounds.
-    for pkg in ("astro",):
-        version = ctx.deps.get(pkg)
-        if version and _major(version) < 5:
-            report.add(
-                Finding(
-                    rule="astro.old-major",
-                    severity=W,
-                    message=f"{pkg}@{version} predates the content-layer API used by this harness.",
-                    path="package.json",
-                    hint="Upgrade to Astro 7 and use src/content.config.ts.",
-                )
+
+    # Astro's CLI refuses these too, on the same grounds. This check is
+    # independent of TypeScript: an Astro 3 project with no typescript
+    # dependency still predates the content-layer API.
+    version = ctx.deps.get("astro")
+    astro_major = _major(version) if version is not None else None
+    if astro_major is not None and astro_major < 5:
+        report.add(
+            Finding(
+                rule="astro.old-major",
+                severity=W,
+                message=f"astro@{version} predates the content-layer API used by this harness.",
+                path="package.json",
+                hint="Upgrade to Astro 7 and use src/content.config.ts.",
             )
+        )
 
 
-def _major(spec: str) -> int:
-    """Best-effort major version from a semver spec like ``^7.4.14`` or ``~6.0.3``."""
+def _major(spec: str) -> int | None:
+    """Major version from a semver spec, or ``None`` when it cannot be known.
 
-    match = re.search(r"(\d+)", spec)
-    return int(match.group(1)) if match else 0
+    Handles the shapes that actually appear in ``package.json``: ``^7.4.14``,
+    ``~6.0.3``, ``>=5.0.0``, ``6``, ``v6.2.0``, ``>=5 <6``. Floating
+    specifiers (``latest``, ``*``, ``next``, ``workspace:*``) are deliberately
+    *not* guessed: reporting a major version for them produced false positives
+    (``astro:latest`` was read as major 0 and flagged as outdated).
+    """
+
+    if not spec:
+        return None
+    text = spec.strip().strip("\"'")
+    if text in {"latest", "next", "beta", "canary", "*", "x", ""} or text.startswith("workspace:"):
+        return None
+    match = re.match(r"(?:[~^]|>=|>|<=|<|=|v)?\s*(\d+)", text)
+    if match is None:
+        return None
+    return int(match.group(1))
 
 
 def check_workflows(ctx: Context, report: Report) -> None:

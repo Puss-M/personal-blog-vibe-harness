@@ -42,7 +42,7 @@ Everything below was run on this repo. Commands are reproducible.
 | Reference site build | **passes** | `npm run build` in `fixtures/astro-good` |
 | Post-build assertions | **7/7 links resolve, no draft leak** | `node scripts/verify-build.mjs` |
 | Auditor on clean fixture | **0 errors, exit 0** | `pvh fixtures/astro-good` |
-| Auditor on broken fixture | **4 errors, exit 1** | `pvh fixtures/broken-astro` |
+| Auditor on broken fixture | **3 errors, exit 1** | `pvh fixtures/broken-astro` |
 | Eval runner self-test | **distinguishes clean from broken** | `python -I evals/run.py --self-test` |
 
 The eval runner's self-test is not decoration: it asserts that the evaluator
@@ -93,7 +93,7 @@ $ pvh fixtures/broken-astro
 Root: `fixtures/broken-astro`
 Detected stack: astro, pages-cms
 
-4 error(s), 5 warning(s), 1 info, 0 ok
+3 error(s), 5 warning(s), 1 info, 0 ok
 
 - **ERROR** `astro.build-script` `package.json`: astro project has no `build` script …
   - fix: Add `"scripts": {"build": "...", ...}` …

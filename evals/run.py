@@ -289,6 +289,79 @@ def print_result(result: CaseResult) -> None:
     print("  (behavior assertions require an agent; not scored here)")
 
 
+TRIGGER_DIR = REPO / "evals" / "trigger"
+
+
+def check_trigger_sets() -> tuple[int, list[str]]:
+    """Structural checks on the trigger query sets.
+
+    What this can and cannot do, stated plainly: it does **not** measure the
+    model's trigger rate — that needs a model in the loop, and faking it here
+    would be the exact overclaim this repo exists to avoid. It verifies the
+    dataset is *usable*: both splits parse, every query carries a valid label,
+    positives and negatives are both present and roughly balanced, there are
+    no duplicate queries, and there are enough samples to be worth a run.
+    A dataset that fails these checks cannot support a valid trigger experiment,
+    so wiring it to a runner with nothing reading it was meaningless.
+    """
+    problems: list[str] = []
+    loaded = 0
+    for split in ("train", "validation"):
+        path = TRIGGER_DIR / f"{split}.json"
+        if not path.is_file():
+            problems.append(f"{split}: file missing")
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            problems.append(f"{split}: not valid JSON ({exc})")
+            continue
+        if not isinstance(data, dict):
+            problems.append(f"{split}: top level must be an object with 'queries'")
+            continue
+        queries = data.get("queries")
+        if not isinstance(queries, list) or not queries:
+            problems.append(f"{split}: no queries")
+            continue
+        texts: set[str] = set()
+        labels = {"positive": 0, "negative": 0}
+        for i, q in enumerate(queries):
+            text = q.get("text") if isinstance(q, dict) else None
+            label = q.get("label") if isinstance(q, dict) else None
+            if not isinstance(text, str) or not text.strip():
+                problems.append(f"{split}[{i}]: missing text")
+                continue
+            if label not in labels:
+                problems.append(f"{split}[{i}]: invalid label {label!r}")
+                continue
+            key = text.strip().lower()
+            if key in texts:
+                problems.append(f"{split}[{i}]: duplicate query")
+            texts.add(key)
+            labels[label] += 1
+            loaded += 1
+        total = labels["positive"] + labels["negative"]
+        if total < 8:
+            problems.append(f"{split}: only {total} queries; too few to be meaningful")
+        if labels["positive"] == 0 or labels["negative"] == 0:
+            problems.append(f"{split}: needs both positive and negative queries")
+        elif max(labels.values()) > 3 * min(labels.values()):
+            problems.append(f"{split}: labels badly imbalanced {labels}")
+    return loaded, problems
+
+
+def validate_triggers() -> int:
+    loaded, problems = check_trigger_sets()
+    if problems:
+        print("TRIGGER DATASET INVALID:", file=sys.stderr)
+        for p in problems:
+            print(f"  - {p}", file=sys.stderr)
+        return 1
+    print(f"trigger dataset OK: {loaded} labelled queries across train + validation.")
+    print("note: this validates the data, not a model's trigger rate (see evals/README.md).")
+    return 0
+
+
 def self_test() -> int:
     """Verify the runner against known-good and known-bad fixtures.
 
@@ -352,10 +425,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--list", action="store_true", help="list case names")
     parser.add_argument("--self-test", action="store_true", help="verify the runner on fixtures")
+    parser.add_argument(
+        "--check-triggers",
+        action="store_true",
+        help="validate evals/trigger/*.json structure (does not measure trigger rate)",
+    )
     args = parser.parse_args(argv)
 
     if args.self_test:
         return self_test()
+
+    if args.check_triggers:
+        return validate_triggers()
 
     cases = load_evals()
     if args.list:

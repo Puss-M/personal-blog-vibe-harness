@@ -1,19 +1,55 @@
 {
   "skill": "personal-blog-vibe-harness",
-  "note": "Held-out validation queries. Near-misses outnumber obviously-irrelevant ones: they share vocabulary with the skill but need a different capability.",
+  "note": "Held-out trigger queries. Near-misses outnumber obviously-irrelevant ones: they share vocabulary with the skill but need a different capability. Same 3-run protocol as train.",
   "split": "validation",
   "queries": [
-    { "text": "build me a next.js app with stripe subscriptions and a login page", "label": "negative" },
-    { "text": "write a blog post about our new product launch for the marketing team", "label": "negative" },
-    { "text": "set up a docs site with versioned api references for our sdk", "label": "negative" },
-    { "text": "my wordpress plugin is throwing a fatal error on activation", "label": "negative" },
-    { "text": "help me write a cover letter for a frontend engineering role", "label": "negative" },
-    { "text": "make a landing page for my startup with a waitlist signup form", "label": "negative" },
-    { "text": "can you fix this react component, the state isn't updating", "label": "negative" },
-    { "text": "i need a blog. actually i need a full cms with roles and a database", "label": "negative" },
-    { "text": "deploy my django app to aws with a postgres database", "label": "negative" },
-    { "text": "review this blog post draft for grammar and tone", "label": "negative" },
-    { "text": "add google analytics and a cookie consent banner to my website", "label": "negative" },
-    { "text": "convert this pdf into a blog post format for medium", "label": "negative" }
+    {
+      "text": "make my blog publish automatically when I push to main, using github pages",
+      "label": "positive"
+    },
+    {
+      "text": "can you fix this react component, the state isn't updating",
+      "label": "negative"
+    },
+    {
+      "text": "could you help me pick a design for my writing site and then actually build it?",
+      "label": "positive"
+    },
+    {
+      "text": "i need a blog. actually i need a full cms with roles and a database",
+      "label": "negative"
+    },
+    {
+      "text": "I want a simple portfolio site with a few project pages and a blog",
+      "label": "positive"
+    },
+    {
+      "text": "deploy my django app to aws with a postgres database",
+      "label": "negative"
+    },
+    {
+      "text": "migrate my substack posts into a static blog i host myself",
+      "label": "positive"
+    },
+    {
+      "text": "review this blog post draft for grammar and tone",
+      "label": "negative"
+    },
+    {
+      "text": "my blog shows the wrong date on posts and the rss feed is broken",
+      "label": "positive"
+    },
+    {
+      "text": "add google analytics and a cookie consent banner to my website",
+      "label": "negative"
+    },
+    {
+      "text": "create a place for my notes, like a personal knowledge blog, deploy it free",
+      "label": "positive"
+    },
+    {
+      "text": "convert this pdf into a blog post format for medium",
+      "label": "negative"
+    }
   ]
 }
