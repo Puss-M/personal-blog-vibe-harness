@@ -49,17 +49,17 @@ def trigger_dir(tmp_path: Path, monkeypatch):
     return tmp_path
 
 
-def _balanced(n: int = 10) -> list[dict]:
+def _balanced(n: int = 10, prefix: str = "train") -> list[dict]:
     out = []
     for i in range(n):
-        out.append({"text": f"positive query number {i}", "label": "positive"})
-        out.append({"text": f"negative query number {i}", "label": "negative"})
+        out.append({"text": f"{prefix} positive query number {i}", "label": "positive"})
+        out.append({"text": f"{prefix} negative query number {i}", "label": "negative"})
     return out
 
 
 class TestTriggerDatasetChecks:
     def test_balanced_sets_pass(self, trigger_dir: Path):
-        _write_sets(trigger_dir, _balanced(), _balanced(8))
+        _write_sets(trigger_dir, _balanced(), _balanced(8, "validation"))
         _, problems = runpy.check_trigger_sets()
         assert problems == []
 
@@ -102,7 +102,20 @@ class TestTriggerDatasetChecks:
         assert problems == []
 
     def test_cli_exit_codes(self, trigger_dir: Path, capsys):
-        _write_sets(trigger_dir, _balanced(), _balanced())
+        _write_sets(trigger_dir, _balanced(), _balanced(prefix="validation"))
         assert runpy.main(["--check-triggers"]) == 0
         _write_sets(trigger_dir, _balanced(2), _balanced(2))
         assert runpy.main(["--check-triggers"]) == 1
+
+    def test_split_leakage_ignores_case_and_whitespace(self, trigger_dir: Path):
+        train = _balanced()
+        validation = _balanced(prefix="validation")
+        validation[0]["text"] = "   ".join(train[0]["text"].upper().split())
+        _write_sets(trigger_dir, train, validation)
+        assert any("split leakage" in p for p in runpy.check_trigger_sets()[1])
+
+    def test_non_string_label_is_reported(self, trigger_dir: Path):
+        rows = _balanced()
+        rows[0]["label"] = ["positive"]
+        _write_sets(trigger_dir, rows, _balanced(prefix="validation"))
+        assert any("invalid label" in p for p in runpy.check_trigger_sets()[1])

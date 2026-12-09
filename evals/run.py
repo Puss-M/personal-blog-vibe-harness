@@ -306,6 +306,7 @@ def check_trigger_sets() -> tuple[int, list[str]]:
     """
     problems: list[str] = []
     loaded = 0
+    previous: set[str] = set()
     for split in ("train", "validation"):
         path = TRIGGER_DIR / f"{split}.json"
         if not path.is_file():
@@ -331,15 +332,18 @@ def check_trigger_sets() -> tuple[int, list[str]]:
             if not isinstance(text, str) or not text.strip():
                 problems.append(f"{split}[{i}]: missing text")
                 continue
-            if label not in labels:
+            if not isinstance(label, str) or label not in labels:
                 problems.append(f"{split}[{i}]: invalid label {label!r}")
                 continue
-            key = text.strip().lower()
+            key = " ".join(text.casefold().split())
+            if key in previous:
+                problems.append(f"{split}[{i}]: query also appears in train (split leakage)")
             if key in texts:
                 problems.append(f"{split}[{i}]: duplicate query")
             texts.add(key)
             labels[label] += 1
             loaded += 1
+        previous.update(texts)
         total = labels["positive"] + labels["negative"]
         if total < 8:
             problems.append(f"{split}: only {total} queries; too few to be meaningful")
@@ -407,7 +411,7 @@ def self_test() -> int:
         print("\nSELF-TEST FAILED: broken fixture passed — the runner cannot tell them apart.")
         return 1
 
-    skipped = [c for c in good.mechanical if c.error]
+    skipped = [c for c in (*good.mechanical, *bad.mechanical) if c.error]
     print(
         f"\nSELF-TEST PASSED: {len(good_passes)} check(s) passed on the clean fixture, "
         f"{len(bad_fails)} failed on the broken one"

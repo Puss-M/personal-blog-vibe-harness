@@ -13,6 +13,23 @@ Astro 7.4.14 / Node 24 / Python 3.12. It has not yet been tested against a new
 user with no technical background end to end; that trial is the top item on the
 roadmap, and this README will say so until it happens.
 
+## Three-minute demo: can the auditor tell a broken blog from a working one?
+
+From a checkout with Python 3.11+ and PyYAML installed:
+
+```sh
+python -I scripts/audit.py fixtures/astro-good
+python -I scripts/audit.py fixtures/broken-astro
+python -I evals/run.py --self-test
+python -I evals/run.py --check-triggers
+```
+
+The second command **should exit 1**: the broken example is missing a build
+script, has an invalid CMS path, and includes a post with invalid frontmatter.
+The self-test contrasts both fixtures. Build-dependent checks can be skipped
+when dependencies or build output are missing; this is not a deployment test.
+The last command checks labels, balance, and train/validation overlap, not model accuracy.
+
 ## What this is
 
 Two halves that check each other.
@@ -34,7 +51,7 @@ Everything below was run on this repo. Commands are reproducible.
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | **96 passed** | `pytest -q` |
+| Test suite | Regression and property tests | `pytest -q` |
 | Branch coverage | **91%** | `pytest --cov=pvh` |
 | Type check (strict) | **0 issues** | `mypy` |
 | Lint | **clean** | `ruff check .` |
