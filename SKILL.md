@@ -1,7 +1,7 @@
 ---
 name: personal-blog-vibe-harness
 description: Use when someone asks to vibe-code, build, launch, restyle, repair, or migrate a personal blog, essay site, notes site, writing archive, or portfolio blog — especially a non-coder who wants to publish without touching Git, Node, frontmatter, or build logs. Also use when making an existing Markdown blog editable in a browser (Pages CMS), when a generated Astro or Hugo project has a broken build, or when a blog needs deployment to GitHub Pages or Cloudflare Pages. Ships a deterministic `pvh` auditor to verify the result. Do not use for full-stack web apps, e-commerce, authenticated dashboards, documentation sites with versioned APIs, or marketing landing pages.
-license: MIT
+license: LicenseRef-Puss-M-No-Claude-1.0
 compatibility: Requires Python 3.11+ for the bundled auditor and Node.js 22+ / npm for local site builds. Network access is needed for npm install, GitHub, Cloudflare, and Pages CMS sign-in; account actions are always completed by the user.
 ---
 
